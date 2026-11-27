@@ -134,8 +134,40 @@ jobs:
           context: .
           file: ./Dockerfile
           platforms: linux/amd64
-          push: true
+          load: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      # A throwaway instance with an empty database, reachable only on the runner.
+      - name: Browser tests against the built image
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}:sha-${{ steps.short.outputs.sha }}
+        run: |
+          docker run -d --name slash -p 127.0.0.1:5231:5231 "${IMAGE,,}"
+          curl -sf --retry 30 --retry-all-errors --retry-delay 1 -o /dev/null http://localhost:5231/
+          cd e2e
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium
+          node aliases.mjs
+
+      - name: Show server log on failure
+        if: failure()
+        run: docker logs slash 2>&1 | tail -50 || true
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-failure
+          path: e2e/e2e-failure.png
+          if-no-files-found: ignore
+
+      - name: Publish the image
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: echo "$TAGS" | xargs -n1 docker push

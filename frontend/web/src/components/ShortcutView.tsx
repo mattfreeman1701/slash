@@ -38,6 +38,7 @@ const ShortcutView = (props: Props) => {
             <span className="text-foreground">{shortcut.name}</span>
           </>
         )}
+        {shortcut.aliases.length > 0 && <span className="ml-2 text-sm text-muted-foreground">Also: {shortcut.aliases.join(", ")}</span>}
       </div>
       <Link
         className={classNames(
