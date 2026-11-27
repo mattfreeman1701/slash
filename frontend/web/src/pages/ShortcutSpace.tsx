@@ -61,7 +61,12 @@ const ShortcutSpace = () => {
 
     const modeSwitch = (
       <div className="grid grid-cols-2 gap-2">
-        <Button type="button" size="sm" variant={createMode === "shortcut" ? "default" : "outline"} onClick={() => setCreateMode("shortcut")}>
+        <Button
+          type="button"
+          size="sm"
+          variant={createMode === "shortcut" ? "default" : "outline"}
+          onClick={() => setCreateMode("shortcut")}
+        >
           New shortcut
         </Button>
         <Button type="button" size="sm" variant={createMode === "alias" ? "default" : "outline"} onClick={() => setCreateMode("alias")}>

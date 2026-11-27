@@ -157,9 +157,7 @@ const ShortcutDetail = () => {
           )}
         </div>
         {shortcut.aliases.length > 0 && (
-          <p className="w-full break-all mt-2 text-muted-foreground">
-            Also: {shortcut.aliases.map((alias) => `s/${alias}`).join(", ")}
-          </p>
+          <p className="w-full break-all mt-2 text-muted-foreground">Also: {shortcut.aliases.map((alias) => `s/${alias}`).join(", ")}</p>
         )}
         {shortcut.description && <p className="w-full break-all mt-4 text-muted-foreground">{shortcut.description}</p>}
         <div className="mt-2 flex flex-row justify-start items-start flex-wrap gap-2">

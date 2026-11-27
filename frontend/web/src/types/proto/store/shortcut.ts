@@ -21,7 +21,14 @@ export interface Shortcut {
   tags: string[];
   description: string;
   visibility: Visibility;
-  ogMetadata?: OpenGraphMetadata | undefined;
+  ogMetadata?:
+    | OpenGraphMetadata
+    | undefined;
+  /**
+   * Added by this fork: extra keywords that open the same shortcut.
+   * The high number keeps clear of fields upstream may add.
+   */
+  aliases: string[];
 }
 
 export interface OpenGraphMetadata {
@@ -43,6 +50,7 @@ function createBaseShortcut(): Shortcut {
     description: "",
     visibility: Visibility.VISIBILITY_UNSPECIFIED,
     ogMetadata: undefined,
+    aliases: [],
   };
 }
 
@@ -80,6 +88,9 @@ export const Shortcut: MessageFns<Shortcut> = {
     }
     if (message.ogMetadata !== undefined) {
       OpenGraphMetadata.encode(message.ogMetadata, writer.uint32(98).fork()).join();
+    }
+    for (const v of message.aliases) {
+      writer.uint32(802).string(v!);
     }
     return writer;
   },
@@ -179,6 +190,14 @@ export const Shortcut: MessageFns<Shortcut> = {
           message.ogMetadata = OpenGraphMetadata.decode(reader, reader.uint32());
           continue;
         }
+        case 100: {
+          if (tag !== 802) {
+            break;
+          }
+
+          message.aliases.push(reader.string());
+          continue;
+        }
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -206,6 +225,7 @@ export const Shortcut: MessageFns<Shortcut> = {
     message.ogMetadata = (object.ogMetadata !== undefined && object.ogMetadata !== null)
       ? OpenGraphMetadata.fromPartial(object.ogMetadata)
       : undefined;
+    message.aliases = object.aliases?.map((e) => e) || [];
     return message;
   },
 };
