@@ -28,6 +28,10 @@ message Shortcut {
   Visibility visibility = 11;
 
   OpenGraphMetadata og_metadata = 12;
+
+  // Added by this fork: extra keywords that open the same shortcut.
+  // The high number keeps clear of fields upstream may add.
+  repeated string aliases = 100;
 }
 
 message OpenGraphMetadata {

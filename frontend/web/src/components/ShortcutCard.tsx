@@ -90,6 +90,9 @@ const ShortcutCard = (props: Props) => {
             >
               {shortcut.link}
             </a>
+            {shortcut.aliases.length > 0 && (
+              <p className="pr-4 leading-tight w-full text-sm truncate text-muted-foreground">Also: {shortcut.aliases.join(", ")}</p>
+            )}
           </div>
         </div>
         <div className="h-full pt-2 flex flex-row justify-end items-start">

@@ -12,7 +12,13 @@ import (
 	"github.com/yourselfhosted/slash/store"
 )
 
+// errAliasesUnsupported is returned because this fork stores aliases in SQLite only.
+var errAliasesUnsupported = errors.New("shortcut aliases are only supported with SQLite")
+
 func (d *DB) CreateShortcut(ctx context.Context, create *storepb.Shortcut) (*storepb.Shortcut, error) {
+	if len(create.Aliases) > 0 {
+		return nil, errAliasesUnsupported
+	}
 	set := []string{"creator_id", "name", "link", "title", "description", "visibility", "tag"}
 	args := []any{create.CreatorId, create.Name, create.Link, create.Title, create.Description, create.Visibility.String(), strings.Join(create.Tags, " ")}
 	if create.OgMetadata != nil {
@@ -41,6 +47,9 @@ func (d *DB) CreateShortcut(ctx context.Context, create *storepb.Shortcut) (*sto
 }
 
 func (d *DB) UpdateShortcut(ctx context.Context, update *store.UpdateShortcut) (*storepb.Shortcut, error) {
+	if update.Aliases != nil && len(*update.Aliases) > 0 {
+		return nil, errAliasesUnsupported
+	}
 	set, args := []string{}, []any{}
 	if update.Name != nil {
 		set, args = append(set, fmt.Sprintf("name = $%d", len(args)+1)), append(args, *update.Name)
@@ -107,6 +116,9 @@ func (d *DB) UpdateShortcut(ctx context.Context, update *store.UpdateShortcut) (
 }
 
 func (d *DB) ListShortcuts(ctx context.Context, find *store.FindShortcut) ([]*storepb.Shortcut, error) {
+	if find.Alias != nil {
+		return []*storepb.Shortcut{}, nil
+	}
 	where, args := []string{"1 = 1"}, []any{}
 	if v := find.ID; v != nil {
 		where, args = append(where, fmt.Sprintf("id = %s", placeholder(len(args)+1))), append(args, *v)

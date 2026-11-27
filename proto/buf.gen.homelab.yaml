@@ -1,0 +1,27 @@
+# Used by this fork's workflow. Same settings as buf.gen.yaml, limited to the
+# generators whose output changes when a message field is added, with versions
+# pinned to the ones that produced the committed files.
+version: v2
+managed:
+  enabled: true
+  disable:
+    - file_option: go_package
+      module: buf.build/googleapis/googleapis
+  override:
+    - file_option: go_package_prefix
+      value: github.com/yourselfhosted/slash/proto/gen
+plugins:
+  - remote: buf.build/protocolbuffers/go:v1.36.11
+    out: gen
+    opt:
+      - paths=source_relative
+  - remote: buf.build/community/stephenh-ts-proto:v2.6.1
+    out: ../frontend/web/src/types/proto
+    opt:
+      - env=browser
+      - useOptionals=messages
+      - outputServices=generic-definitions
+      - outputJsonMethods=false
+      - useExactTypes=false
+      - esModuleInterop=true
+      - stringEnums=true

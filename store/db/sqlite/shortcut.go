@@ -34,11 +34,23 @@ func (d *DB) CreateShortcut(ctx context.Context, create *storepb.Shortcut) (*sto
 		VALUES (` + strings.Join(placeholder, ",") + `)
 		RETURNING id, created_ts, updated_ts
 	`
-	if err := d.db.QueryRowContext(ctx, stmt, args...).Scan(
+	tx, err := d.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	if err := tx.QueryRowContext(ctx, stmt, args...).Scan(
 		&create.Id,
 		&create.CreatedTs,
 		&create.UpdatedTs,
 	); err != nil {
+		return nil, err
+	}
+	if err := insertShortcutAliases(ctx, tx, create.Id, create.Aliases); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 	shortcut := create
@@ -72,6 +84,9 @@ func (d *DB) UpdateShortcut(ctx context.Context, update *store.UpdateShortcut) (
 		}
 		set, args = append(set, "og_metadata = ?"), append(args, string(openGraphMetadataBytes))
 	}
+	if update.Aliases != nil {
+		set = append(set, "updated_ts = strftime('%s', 'now')")
+	}
 	if len(set) == 0 {
 		return nil, errors.New("no update specified")
 	}
@@ -85,9 +100,22 @@ func (d *DB) UpdateShortcut(ctx context.Context, update *store.UpdateShortcut) (
 			id = ?
 		RETURNING id, creator_id, created_ts, updated_ts, name, link, title, description, visibility, tag, og_metadata
 	`
+	tx, err := d.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	// Old aliases go first, so that one of them can become the new name.
+	if update.Aliases != nil {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM shortcut_alias WHERE shortcut_id = ?`, update.ID); err != nil {
+			return nil, err
+		}
+	}
+
 	shortcut := &storepb.Shortcut{}
 	var visibility, tags, openGraphMetadataString string
-	if err := d.db.QueryRowContext(ctx, stmt, args...).Scan(
+	if err := tx.QueryRowContext(ctx, stmt, args...).Scan(
 		&shortcut.Id,
 		&shortcut.CreatorId,
 		&shortcut.CreatedTs,
@@ -109,6 +137,20 @@ func (d *DB) UpdateShortcut(ctx context.Context, update *store.UpdateShortcut) (
 		return nil, err
 	}
 	shortcut.OgMetadata = &ogMetadata
+
+	if update.Aliases != nil {
+		if err := insertShortcutAliases(ctx, tx, shortcut.Id, *update.Aliases); err != nil {
+			return nil, err
+		}
+	}
+	aliases, err := listShortcutAliases(ctx, tx, &shortcut.Id)
+	if err != nil {
+		return nil, err
+	}
+	shortcut.Aliases = aliases[shortcut.Id]
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
 	return shortcut, nil
 }
 
@@ -122,6 +164,9 @@ func (d *DB) ListShortcuts(ctx context.Context, find *store.FindShortcut) ([]*st
 	}
 	if v := find.Name; v != nil {
 		where, args = append(where, "name = ?"), append(args, *v)
+	}
+	if v := find.Alias; v != nil {
+		where, args = append(where, "id IN (SELECT shortcut_id FROM shortcut_alias WHERE name = ?)"), append(args, *v)
 	}
 	if v := find.VisibilityList; len(v) != 0 {
 		list := []string{}
@@ -189,6 +234,15 @@ func (d *DB) ListShortcuts(ctx context.Context, find *store.FindShortcut) ([]*st
 
 	if err := rows.Err(); err != nil {
 		return nil, err
+	}
+	rows.Close()
+
+	aliases, err := listShortcutAliases(ctx, d.db, nil)
+	if err != nil {
+		return nil, err
+	}
+	for _, shortcut := range list {
+		shortcut.Aliases = aliases[shortcut.Id]
 	}
 	return list, nil
 }

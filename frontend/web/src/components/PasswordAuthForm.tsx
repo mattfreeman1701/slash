@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authServiceClient } from "@/grpcweb";
+import { takeReturnPath } from "@/helpers/returnPath";
 import useLoading from "@/hooks/useLoading";
 import useNavigateTo from "@/hooks/useNavigateTo";
 import { useUserStore } from "@/stores";
@@ -39,7 +40,7 @@ const PasswordAuthForm = () => {
       if (user) {
         userStore.setCurrentUserId(user.id);
         await userStore.fetchCurrentUser();
-        navigateTo("/");
+        navigateTo(takeReturnPath());
       } else {
         toast.error("Signin failed");
       }

@@ -20,6 +20,7 @@ import Icon from "./Icon";
 interface Props {
   shortcutId?: number;
   initialShortcut?: Partial<Shortcut>;
+  headerContent?: React.ReactNode;
   onClose: () => void;
   onConfirm?: () => void;
 }
@@ -29,7 +30,7 @@ interface State {
 }
 
 const CreateShortcutDrawer: React.FC<Props> = (props: Props) => {
-  const { onClose, onConfirm, shortcutId, initialShortcut } = props;
+  const { onClose, onConfirm, shortcutId, initialShortcut, headerContent } = props;
   const { t } = useTranslation();
   const [state, setState] = useState<State>({
     shortcutCreate: Shortcut.fromPartial({
@@ -47,6 +48,7 @@ const CreateShortcutDrawer: React.FC<Props> = (props: Props) => {
   const [showOpenGraphMetadata, setShowOpenGraphMetadata] = useState<boolean>(false);
   const shortcutList = shortcutStore.getShortcutList();
   const [tag, setTag] = useState<string>("");
+  const [aliases, setAliases] = useState<string>("");
   const tagSuggestions = uniq(shortcutList.map((shortcut) => shortcut.tags).flat());
   const isCreating = isUndefined(shortcutId);
   const loadingState = useLoading(!isCreating);
@@ -85,6 +87,7 @@ const CreateShortcutDrawer: React.FC<Props> = (props: Props) => {
           }),
         });
         setTag(shortcut.tags.join(" "));
+        setAliases(shortcut.aliases.join(" "));
         loadingState.setFinish();
       }
     }
@@ -181,18 +184,21 @@ const CreateShortcutDrawer: React.FC<Props> = (props: Props) => {
     try {
       requestState.setLoading();
       const tags = tag.split(" ").filter(Boolean);
+      const aliasList = uniq(aliases.split(/\s+/).filter(Boolean));
       if (shortcutId) {
         const originShortcut = shortcutStore.getShortcutById(shortcutId);
         const updatingShortcut = {
           ...state.shortcutCreate,
           id: shortcutId,
           tags,
+          aliases: aliasList,
         };
         await shortcutStore.updateShortcut(updatingShortcut, getShortcutUpdateMask(originShortcut, updatingShortcut));
       } else {
         await shortcutStore.createShortcut({
           ...state.shortcutCreate,
           tags,
+          aliases: aliasList,
         });
       }
 
@@ -217,6 +223,7 @@ const CreateShortcutDrawer: React.FC<Props> = (props: Props) => {
         </SheetHeader>
         <SheetBody>
           <div className="space-y-4">
+            {headerContent}
             <div className="space-y-2">
               <Label htmlFor="name">
                 Name <span className="text-destructive">*</span>
@@ -231,6 +238,16 @@ const CreateShortcutDrawer: React.FC<Props> = (props: Props) => {
                   onChange={handleNameInputChange}
                 />
               </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="aliases">Aliases</Label>
+              <Input
+                id="aliases"
+                type="text"
+                placeholder="Other keywords, separated by spaces"
+                value={aliases}
+                onChange={(e) => setAliases(e.target.value)}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="link">

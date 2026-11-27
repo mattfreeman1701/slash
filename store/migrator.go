@@ -106,6 +106,10 @@ func (s *Store) Migrate(ctx context.Context) error {
 		}
 	}
 
+	if err := s.migrateFork(ctx); err != nil {
+		return err
+	}
+
 	// Manually migrate workspace settings.
 	// TODO: remove this after the next release.
 	if err := s.migrateWorkspaceSettings(ctx); err != nil {

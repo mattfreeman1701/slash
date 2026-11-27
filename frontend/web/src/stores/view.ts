@@ -75,6 +75,7 @@ export const getFilteredShortcutList = (shortcutList: Shortcut[], filter: Filter
     if (search) {
       if (
         !shortcut.name.toLowerCase().includes(search.toLowerCase()) &&
+        !shortcut.aliases.some((alias) => alias.toLowerCase().includes(search.toLowerCase())) &&
         !shortcut.description.toLowerCase().includes(search.toLowerCase()) &&
         !shortcut.tags.some((tag) => tag.toLowerCase().includes(search.toLowerCase())) &&
         !shortcut.link.toLowerCase().includes(search.toLowerCase())

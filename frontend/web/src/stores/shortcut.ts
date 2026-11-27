@@ -106,6 +106,9 @@ export const getShortcutUpdateMask = (shortcut: Shortcut, updatingShortcut: Shor
   if (!isEqual(shortcut.visibility, updatingShortcut.visibility)) {
     updateMask.push("visibility");
   }
+  if (!isEqual(shortcut.aliases, updatingShortcut.aliases)) {
+    updateMask.push("aliases");
+  }
   if (!isEqual(shortcut.ogMetadata, updatingShortcut.ogMetadata)) {
     updateMask.push("og_metadata");
   }

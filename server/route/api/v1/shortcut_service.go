@@ -142,6 +142,13 @@ func (s *APIV1Service) CreateShortcut(ctx context.Context, request *v1pb.CreateS
 			Image:       request.Shortcut.OgMetadata.Image,
 		}
 	}
+	shortcutCreate.Aliases, err = cleanAliases(request.Shortcut.Aliases)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.checkKeywords(ctx, 0, shortcutCreate.Name, shortcutCreate.Aliases); err != nil {
+		return nil, err
+	}
 	shortcut, err := s.Store.CreateShortcut(ctx, shortcutCreate)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to create shortcut, err: %v", err)
@@ -206,6 +213,24 @@ func (s *APIV1Service) UpdateShortcut(ctx context.Context, request *v1pb.UpdateS
 					Image:       request.Shortcut.OgMetadata.Image,
 				}
 			}
+		case "aliases":
+			aliases, err := cleanAliases(request.Shortcut.Aliases)
+			if err != nil {
+				return nil, err
+			}
+			update.Aliases = &aliases
+		}
+	}
+	if update.Name != nil || update.Aliases != nil {
+		name, aliases := shortcut.Name, shortcut.Aliases
+		if update.Name != nil {
+			name = *update.Name
+		}
+		if update.Aliases != nil {
+			aliases = *update.Aliases
+		}
+		if err := s.checkKeywords(ctx, shortcut.Id, name, aliases); err != nil {
+			return nil, err
 		}
 	}
 	shortcut, err = s.Store.UpdateShortcut(ctx, update)
@@ -354,6 +379,7 @@ func (s *APIV1Service) convertShortcutFromStorepb(ctx context.Context, shortcut 
 		Link:        shortcut.Link,
 		Title:       shortcut.Title,
 		Tags:        shortcut.Tags,
+		Aliases:     shortcut.Aliases,
 		Description: shortcut.Description,
 		Visibility:  convertVisibilityFromStorepb(shortcut.Visibility),
 		OgMetadata: &v1pb.Shortcut_OpenGraphMetadata{

@@ -1,15 +1,21 @@
 import { useEffect, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import AddAliasDrawer from "@/components/AddAliasDrawer";
 import CreateShortcutDrawer from "@/components/CreateShortcutDrawer";
 import { Button } from "@/components/ui/button";
+import { saveReturnPath } from "@/helpers/returnPath";
 import { isURL } from "@/helpers/utils";
 import useNavigateTo from "@/hooks/useNavigateTo";
 import { useShortcutStore, useUserStore } from "@/stores";
 import { Shortcut } from "@/types/proto/api/v1/shortcut_service";
 
+type CreateMode = "shortcut" | "alias";
+
 const ShortcutSpace = () => {
   const params = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const shortcutName = params["*"] || "";
   const navigateTo = useNavigateTo();
@@ -18,7 +24,9 @@ const ShortcutSpace = () => {
   const shortcutStore = useShortcutStore();
   const [shortcut, setShortcut] = useState<Shortcut>();
   const [loading, setLoading] = useState(true);
-  const [showCreateShortcutDrawer, setShowCreateShortcutDrawer] = useState(false);
+  // The form opens by itself for an unused keyword; undefined once closed.
+  const [createMode, setCreateMode] = useState<CreateMode | undefined>("shortcut");
+  const needsSignIn = !loading && !shortcut && !currentUser;
 
   useEffect(() => {
     (async () => {
@@ -33,15 +41,34 @@ const ShortcutSpace = () => {
     })();
   }, [shortcutName]);
 
+  // Signed out, the keyword may be unused or private: sign in, then come back.
+  useEffect(() => {
+    if (needsSignIn) {
+      saveReturnPath(location.pathname + location.search);
+      // Replacing this history entry stops Back from bouncing here again.
+      navigate("/auth", { replace: true });
+    }
+  }, [needsSignIn]);
+
   if (loading) {
     return null;
   }
 
   if (!shortcut) {
     if (!currentUser) {
-      navigateTo("/404");
       return null;
     }
+
+    const modeSwitch = (
+      <div className="grid grid-cols-2 gap-2">
+        <Button type="button" size="sm" variant={createMode === "shortcut" ? "default" : "outline"} onClick={() => setCreateMode("shortcut")}>
+          New shortcut
+        </Button>
+        <Button type="button" size="sm" variant={createMode === "alias" ? "default" : "outline"} onClick={() => setCreateMode("alias")}>
+          Add as alias to…
+        </Button>
+      </div>
+    );
 
     // If shortcut is not found, prompt user to create it.
     return (
@@ -51,15 +78,24 @@ const ShortcutSpace = () => {
             Shortcut <span className="font-mono">{shortcutName}</span> Not Found.
           </p>
           <div className="mt-4">
-            <Button variant="ghost" size="sm" onClick={() => setShowCreateShortcutDrawer(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setCreateMode("shortcut")}>
               👉 Click here to create it
             </Button>
           </div>
         </div>
-        {showCreateShortcutDrawer && (
+        {createMode === "shortcut" && (
           <CreateShortcutDrawer
             initialShortcut={{ name: shortcutName }}
-            onClose={() => setShowCreateShortcutDrawer(false)}
+            headerContent={modeSwitch}
+            onClose={() => setCreateMode(undefined)}
+            onConfirm={() => navigateTo("/")}
+          />
+        )}
+        {createMode === "alias" && (
+          <AddAliasDrawer
+            keyword={shortcutName}
+            headerContent={modeSwitch}
+            onClose={() => setCreateMode(undefined)}
             onConfirm={() => navigateTo("/")}
           />
         )}

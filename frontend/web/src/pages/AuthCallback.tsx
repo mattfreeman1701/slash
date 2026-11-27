@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Icon from "@/components/Icon";
 import { authServiceClient } from "@/grpcweb";
+import { takeReturnPath } from "@/helpers/returnPath";
 import { absolutifyLink } from "@/helpers/utils";
 import useNavigateTo from "@/hooks/useNavigateTo";
 import { useUserStore } from "@/stores";
@@ -55,7 +56,7 @@ const AuthCallback = () => {
           errorMessage: "",
         });
         await userStore.fetchCurrentUser();
-        navigateTo("/");
+        navigateTo(takeReturnPath());
       } catch (error: any) {
         console.error(error);
         setState({

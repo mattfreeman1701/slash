@@ -1,19 +1,114 @@
 name: homelab-image
 
 # Builds this fork's image and stores it in GitHub's container registry.
+# Generated code and formatting are brought up to date first, and the image is
+# only published when the tests and web checks pass.
 on:
   push:
     branches: [homelab]
   workflow_dispatch:
 
+concurrency:
+  group: homelab-image
+  cancel-in-progress: true
+
 jobs:
+  generate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
+
+      - name: Generate API code
+        working-directory: proto
+        run: buf generate --template buf.gen.homelab.yaml
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Format Go
+        run: git ls-files -z '*.go' ':!proto/gen' | xargs -0 gofmt -w
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Format web app
+        working-directory: frontend/web
+        run: |
+          corepack enable
+          pnpm i --frozen-lockfile
+          pnpm lint-fix
+
+      - name: Commit anything that changed
+        id: commit
+        run: |
+          # Only message fields change, so only these generated files are kept.
+          git add proto/gen/api/v1/shortcut_service.pb.go proto/gen/store/shortcut.pb.go \
+            frontend/web/src/types/proto/api/v1/shortcut_service.ts frontend/web/src/types/proto/store/shortcut.ts
+          git add -u -- store server frontend/web/src ':!frontend/web/src/types'
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: regenerate API code and apply formatting"
+            git push
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: generate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.generate.outputs.sha }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Go tests
+        run: go test ./...
+
+  web:
+    needs: generate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend/web
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.generate.outputs.sha }}
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - run: corepack enable
+      - run: pnpm i --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm type-check
+      - run: pnpm build
+
   build:
+    needs: [generate, test, web]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.generate.outputs.sha }}
 
       - uses: docker/setup-buildx-action@v3
 
@@ -23,13 +118,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - id: short
+        run: echo "sha=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+
       - id: meta
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=raw,value=homelab
-            type=sha
+            type=raw,value=sha-${{ steps.short.outputs.sha }}
 
       - uses: docker/build-push-action@v6
         with:

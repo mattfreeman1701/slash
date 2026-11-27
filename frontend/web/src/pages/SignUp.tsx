@@ -6,6 +6,7 @@ import Logo from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { authServiceClient } from "@/grpcweb";
+import { takeReturnPath } from "@/helpers/returnPath";
 import useLoading from "@/hooks/useLoading";
 import useNavigateTo from "@/hooks/useNavigateTo";
 import { useUserStore, useWorkspaceStore } from "@/stores";
@@ -60,7 +61,7 @@ const SignUp: React.FC = () => {
       if (user) {
         userStore.setCurrentUserId(user.id);
         await userStore.fetchCurrentUser();
-        navigateTo("/");
+        navigateTo(takeReturnPath());
       } else {
         toast.error("Signup failed");
       }

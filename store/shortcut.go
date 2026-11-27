@@ -16,12 +16,17 @@ type UpdateShortcut struct {
 	Visibility        *storepb.Visibility
 	Tag               *string
 	OpenGraphMetadata *storepb.OpenGraphMetadata
+	// Aliases, when set, replaces all of the shortcut's aliases.
+	Aliases *[]string
 }
 
 type FindShortcut struct {
-	ID             *int32
-	CreatorID      *int32
-	Name           *string
+	ID        *int32
+	CreatorID *int32
+	// Name is the shortcut's name. GetShortcut also matches it against aliases.
+	Name *string
+	// Alias matches the shortcut that has this alias.
+	Alias          *string
 	VisibilityList []storepb.Visibility
 	Tag            *string
 }
@@ -71,6 +76,16 @@ func (s *Store) GetShortcut(ctx context.Context, find *FindShortcut) (*storepb.S
 	shortcuts, err := s.ListShortcuts(ctx, find)
 	if err != nil {
 		return nil, err
+	}
+
+	// A name always wins; otherwise the keyword may be an alias.
+	if len(shortcuts) == 0 && find.Name != nil {
+		byAlias := *find
+		byAlias.Name, byAlias.Alias = nil, find.Name
+		shortcuts, err = s.ListShortcuts(ctx, &byAlias)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	if len(shortcuts) == 0 {
