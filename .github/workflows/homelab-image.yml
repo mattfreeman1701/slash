@@ -101,7 +101,8 @@ jobs:
 
   build:
     needs: [generate, test, web]
-    runs-on: ubuntu-latest
+    # Pinned: the browser test tool does not support newer Ubuntu releases yet.
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
