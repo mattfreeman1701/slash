@@ -34,6 +34,15 @@ jobs:
         with:
           go-version-file: go.mod
 
+      # One-off: this PC has no Go, so go.mod and go.sum are updated here.
+      - name: Upgrade gRPC
+        env:
+          GOTOOLCHAIN: auto
+        run: |
+          go get google.golang.org/grpc@v1.83.2
+          go mod tidy
+          git add go.mod go.sum
+
       - name: Format Go
         run: git ls-files -z '*.go' ':!proto/gen' | xargs -0 gofmt -w
 
