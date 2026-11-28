@@ -105,6 +105,18 @@ try {
     await dialog().getByText("Create Shortcut").waitFor();
   });
 
+  await step("a link typed without a scheme is saved with https://", async () => {
+    await page.goto("/s/bare");
+    await field("link").fill("example.com/page");
+    await dialog().getByRole("button", { name: "Save" }).click();
+    await page.waitForURL(/\/(shortcuts)?$/);
+    await page.goto("/shortcuts");
+    // The search box remembers the last search, so clear it first.
+    await page.getByPlaceholder("Search").fill("");
+    // Only read the saved link: following it would leave the runner.
+    await page.getByRole("link", { name: "https://example.com/page", exact: true }).waitFor();
+  });
+
   for (const [what, keyword] of [
     ["an unused keyword", "brand-new"],
     ["a private alias", "vault"],

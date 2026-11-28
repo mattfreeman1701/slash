@@ -117,7 +117,7 @@ func (s *APIV1Service) CreateShortcut(ctx context.Context, request *v1pb.CreateS
 	shortcutCreate := &storepb.Shortcut{
 		CreatorId:   user.ID,
 		Name:        request.Shortcut.Name,
-		Link:        request.Shortcut.Link,
+		Link:        addMissingScheme(request.Shortcut.Link),
 		Title:       request.Shortcut.Title,
 		Tags:        request.Shortcut.Tags,
 		Description: request.Shortcut.Description,
@@ -194,7 +194,8 @@ func (s *APIV1Service) UpdateShortcut(ctx context.Context, request *v1pb.UpdateS
 		case "name":
 			update.Name = &request.Shortcut.Name
 		case "link":
-			update.Link = &request.Shortcut.Link
+			link := addMissingScheme(request.Shortcut.Link)
+			update.Link = &link
 		case "title":
 			update.Title = &request.Shortcut.Title
 		case "description":

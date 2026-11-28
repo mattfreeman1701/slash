@@ -96,4 +96,19 @@ func TestShortcutAliasAPI(t *testing.T) {
 	cleared, err := setAliases(owner, private.Id)
 	require.NoError(t, err)
 	require.Empty(t, cleared.Aliases)
+
+	// A web address saved without a scheme gains https://, on create and update.
+	bare, err := service.CreateShortcut(owner, &v1pb.CreateShortcutRequest{Shortcut: &v1pb.Shortcut{
+		Name:       "bare",
+		Link:       "example.com/page",
+		Visibility: v1pb.Visibility_PUBLIC,
+	}})
+	require.NoError(t, err)
+	require.Equal(t, "https://example.com/page", bare.Link)
+	relinked, err := service.UpdateShortcut(owner, &v1pb.UpdateShortcutRequest{
+		Shortcut:   &v1pb.Shortcut{Id: bare.Id, Link: "10.0.5.10:8080"},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"link"}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, "https://10.0.5.10:8080", relinked.Link)
 }
