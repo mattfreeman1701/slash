@@ -12,12 +12,13 @@ import (
 	"github.com/yourselfhosted/slash/store"
 )
 
-// cleanAliases drops blanks and repeats, and refuses aliases containing spaces.
+// cleanAliases drops blanks and repeats, and refuses aliases containing spaces
+// or commas, which the web form uses to separate them.
 func cleanAliases(aliases []string) ([]string, error) {
 	var cleaned []string
 	for _, alias := range aliases {
-		if strings.IndexFunc(alias, unicode.IsSpace) >= 0 {
-			return nil, status.Errorf(codes.InvalidArgument, "alias %q must not contain spaces", alias)
+		if strings.ContainsRune(alias, ',') || strings.IndexFunc(alias, unicode.IsSpace) >= 0 {
+			return nil, status.Errorf(codes.InvalidArgument, "alias %q must not contain spaces or commas", alias)
 		}
 		if alias != "" && !slices.Contains(cleaned, alias) {
 			cleaned = append(cleaned, alias)

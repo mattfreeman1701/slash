@@ -87,7 +87,7 @@ const CreateShortcutDrawer: React.FC<Props> = (props: Props) => {
           }),
         });
         setTag(shortcut.tags.join(" "));
-        setAliases(shortcut.aliases.join(" "));
+        setAliases(shortcut.aliases.join(", "));
         loadingState.setFinish();
       }
     }
@@ -184,7 +184,12 @@ const CreateShortcutDrawer: React.FC<Props> = (props: Props) => {
     try {
       requestState.setLoading();
       const tags = tag.split(" ").filter(Boolean);
-      const aliasList = uniq(aliases.split(/\s+/).filter(Boolean));
+      const aliasList = uniq(
+        aliases
+          .split(",")
+          .map((alias) => alias.trim())
+          .filter(Boolean),
+      );
       if (shortcutId) {
         const originShortcut = shortcutStore.getShortcutById(shortcutId);
         const updatingShortcut = {
@@ -244,7 +249,7 @@ const CreateShortcutDrawer: React.FC<Props> = (props: Props) => {
               <Input
                 id="aliases"
                 type="text"
-                placeholder="Other keywords, separated by spaces"
+                placeholder="Other keywords, separated by commas"
                 value={aliases}
                 onChange={(e) => setAliases(e.target.value)}
               />

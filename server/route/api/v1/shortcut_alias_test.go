@@ -77,6 +77,8 @@ func TestShortcutAliasAPI(t *testing.T) {
 	require.Equal(t, codes.AlreadyExists, status.Code(err))
 	_, err = create("other", v1pb.Visibility_PUBLIC, "two words")
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	_, err = create("other", v1pb.Visibility_PUBLIC, "one,two")
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
 	_, err = create("other", v1pb.Visibility_PUBLIC, "other")
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
 

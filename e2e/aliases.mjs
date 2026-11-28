@@ -52,7 +52,8 @@ try {
   });
 
   await step("a shortcut is created with aliases", async () => {
-    await field("aliases").fill("bw  pwds bw");
+    // Spaces around commas, a repeat and a trailing comma are all tidied away.
+    await field("aliases").fill("bw,  pwds ,bw,");
     await field("link").fill(TARGET);
     await dialog().getByRole("button", { name: "Save" }).click();
     await page.waitForURL(/\/(shortcuts)?$/);
@@ -69,6 +70,15 @@ try {
     await dialog().getByRole("button", { name: "Add alias", exact: true }).click();
     await page.waitForURL(/\/(shortcuts)?$/);
     await opensTarget("passwords");
+  });
+
+  await step("aliases separated only by spaces are refused", async () => {
+    await page.goto("/s/spaced");
+    await field("aliases").fill("one two");
+    await field("link").fill(TARGET);
+    await dialog().getByRole("button", { name: "Save" }).click();
+    await page.getByText("must not contain spaces or commas").waitFor();
+    assert.equal(await field("name").inputValue(), "spaced");
   });
 
   await step("a keyword already in use is refused", async () => {
@@ -96,8 +106,8 @@ try {
     await page.locator('button[aria-haspopup="menu"], div[aria-haspopup="menu"]').last().click();
     await page.getByRole("button", { name: "Edit" }).click();
     await field("aliases").waitFor();
-    assert.equal(await field("aliases").inputValue(), "bw pwds passwords");
-    await field("aliases").fill("bw vault");
+    assert.equal(await field("aliases").inputValue(), "bw, pwds, passwords");
+    await field("aliases").fill("bw, vault");
     await dialog().getByRole("button", { name: "Save" }).click();
     await page.getByText("Also: s/bw, s/vault").waitFor();
     await opensTarget("vault");
